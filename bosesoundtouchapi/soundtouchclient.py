@@ -14,7 +14,7 @@ from xml.etree import ElementTree
 
 # our package imports.
 from .bstappmessages import BSTAppMessages
-from .bstutils import export
+from .bstutils import export, DecodeDeviceText, ParseDeviceXml
 from .models import *
 from .soundtouchdevice import SoundTouchDevice
 from .soundtoucherror import SoundTouchError
@@ -2505,14 +2505,14 @@ class SoundTouchClient:
                 _logsi.LogVerbose("SoundTouchClient http request: '%s'" % (url))
                 response = self._Manager.request(method, url, headers=msg.RequestHeaders)
 
-            _logsi.LogXml(SILevel.Verbose, "SoundTouchClient http response: (%s) %s" % (response.status, url), response.data.decode("utf-8"), prettyPrint=True)
+            _logsi.LogXml(SILevel.Verbose, "SoundTouchClient http response: (%s) %s" % (response.status, url), DecodeDeviceText(response.data), prettyPrint=True)
             if _logsi.IsOn(SILevel.Debug):
                 if (response.headers):
                     _logsi.LogCollection(SILevel.Debug, "SoundTouchClient http response headers", response.headers.items())
 
             if response.status == 200:
                 if response.data:
-                    msg.Response = fromstring(response.data)
+                    msg.Response = ParseDeviceXml(response.data)
                     self._CheckResponseForErrors(msg.Response)
             else:
                 # soundtouch server can also issue errors response for http status codes other than 200 (e.g. 500, etc)
@@ -2520,7 +2520,7 @@ class SoundTouchClient:
                 # request: <ContentItem source="AUX" />
                 # result:  <errors deviceID="9070658C9D4A"><error value="1005" name="UNKNOWN_SOURCE_ERROR" severity="Unknown">1005</error></errors>
                 if response.data:
-                    msg.Response = fromstring(response.data)
+                    msg.Response = ParseDeviceXml(response.data)
                     self._CheckResponseForErrors(msg.Response)
 
             response.close()

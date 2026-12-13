@@ -8,7 +8,7 @@ from xml.etree import ElementTree as xmltree
 # our package imports.
 from bosesoundtouchapi.bstappmessages import BSTAppMessages
 from bosesoundtouchapi.bstconst import EVENT_DATEUTC, EVENT_DEVICE_ID
-from bosesoundtouchapi.bstutils import export, GetUtcNowOffset
+from bosesoundtouchapi.bstutils import export, GetUtcNowOffset, DecodeDeviceText
 from bosesoundtouchapi.soundtouchclient import SoundTouchClient
 from bosesoundtouchapi.soundtouchnotifycategorys import SoundTouchNotifyCategorys
 from bosesoundtouchapi.models.nowplayingstatus import NowPlayingStatus
@@ -68,9 +68,14 @@ class _SoundTouchWebSocketThread(Thread):
         """
         self._IsRunForeverActive = True
         
+        # skip_utf8_validation: some SoundTouch firmware versions send text frames that are
+        # ISO-8859-1 encoded (e.g. track titles with umlauts supplied by a UPnP / DLNA server).
+        # Without this, websocket-client raises "cannot decode: ..." and closes the connection;
+        # the message is decoded in _OnWebSocketMessage instead.
         self._wsocket.run_forever(ping_interval=self._PingInterval, 
                                   ping_timeout=self._PingTimeout, 
-                                  ping_payload='KeepAlive')
+                                  ping_payload='KeepAlive',
+                                  skip_utf8_validation=True)
         
         self._IsRunForeverActive = False
         
@@ -268,6 +273,10 @@ class SoundTouchWebSocket:
             message (bytes):
                 Event argument, in the form of an xml-formatted message.
         """
+        # decode bytes (UTF-8, or ISO-8859-1 fallback - see run_forever skip_utf8_validation).
+        if isinstance(message, (bytes, bytearray)):
+            message = DecodeDeviceText(message)
+
         root = xmltree.fromstring(message)
         
         if _logsi.IsOn(SILevel.Verbose):

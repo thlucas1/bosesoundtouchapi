@@ -6,7 +6,7 @@ from xml.etree.ElementTree import Element, fromstring
 
 # our package imports.
 from .bstappmessages import BSTAppMessages
-from .bstutils import export
+from .bstutils import export, ParseDeviceXml
 from .soundtoucherror import SoundTouchError
 from .models import Component, Information, InformationNetworkInfo, SupportedUrls, SupportedUrl
 from .uri.soundtouchnodes import SoundTouchNodes
@@ -132,7 +132,7 @@ class SoundTouchDevice:
                 raise SoundTouchError("Could not retrieve SoundTouch device info: (%s) - '%s'" % (response.status, reqUrl), None, _logsi)
 
             # convert xml string response to xmltree Element and create information object.
-            info:Element = fromstring(response.data)
+            info:Element = ParseDeviceXml(response.data)
             self._Information:Information = Information(root=info)
             response.close()
         
@@ -144,7 +144,7 @@ class SoundTouchDevice:
                 raise SoundTouchError("Could not retrieve SoundTouch device supported urls: (%s) - '%s'" % (response.status, reqUrl), None, _logsi)
             
             # load supported url's list.
-            elmNode:Element = fromstring(response.data)
+            elmNode:Element = ParseDeviceXml(response.data)
             self._SupportedUrls = SupportedUrls(root=elmNode)
 
             # get list of ALL supported SoundTouch uri's that are possible regardless of device type.

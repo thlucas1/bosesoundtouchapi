@@ -1,7 +1,7 @@
 # external package imports.
 import sys
 from datetime import datetime, timedelta, timezone
-from xml.etree.ElementTree import Element
+from xml.etree.ElementTree import Element, ParseError, fromstring
 
 """
 Utility module of helper functions.
@@ -281,3 +281,64 @@ def GetUtcNowOffset(
    
     # return unix milliseconds timestamp value.
     return dtUtcUnixTS
+
+
+def DecodeDeviceText(data) -> str:
+    """
+    Decodes text (bytes) received from a SoundTouch device into a string.
+
+    Args:
+        data (bytes | bytearray | str):
+            Data received from the device (http response body or websocket message).
+
+    Returns:
+        The decoded string, or None if data is None.
+
+    SoundTouch devices normally send UTF-8 encoded text.  Some firmware versions however
+    send metadata that was supplied by a UPnP / DLNA media server (e.g. a track title or
+    artist name that contains umlauts such as "ü") encoded as ISO-8859-1 (Latin-1), even
+    though the xml declares (or implies) UTF-8.  Strict UTF-8 decoding of such data fails with
+    "'utf-8' codec can't decode byte 0xfc ...".  This method falls back to ISO-8859-1 in that
+    case, so the text is still decoded correctly.
+    """
+    if data is None:
+        return None
+    if isinstance(data, str):
+        return data
+    data = bytes(data)
+    try:
+        return data.decode('utf-8')
+    except UnicodeDecodeError:
+        return data.decode('iso-8859-1')
+
+
+def ParseDeviceXml(data) -> Element:
+    """
+    Parses xml (bytes or string) received from a SoundTouch device into an Element.
+
+    Args:
+        data (bytes | bytearray | str):
+            Xml data received from the device (http response body or websocket message).
+
+    Returns:
+        The root Element of the parsed xml.
+
+    Raises:
+        xml.etree.ElementTree.ParseError:
+            If the data is not well-formed xml.
+
+    Valid UTF-8 data is parsed exactly as before.  If the data is not valid UTF-8 (see
+    `DecodeDeviceText` for when SoundTouch devices send ISO-8859-1 encoded text), it is
+    decoded as ISO-8859-1 and parsed again instead of failing.
+    """
+    if isinstance(data, (bytes, bytearray)):
+        try:
+            return fromstring(data)
+        except ParseError:
+            try:
+                bytes(data).decode('utf-8')
+            except UnicodeDecodeError:
+                # not an xml problem, but an encoding problem - parse the decoded text instead.
+                return fromstring(DecodeDeviceText(data))
+            raise
+    return fromstring(data)
