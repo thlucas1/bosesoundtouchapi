@@ -6,6 +6,10 @@ Change are listed in reverse chronological order (newest to oldest).
 
 <span class="changelog">
 
+###### [ 1.0.88 ] - 2026/12/14
+
+  * PR#10 Handle ISO-8859-1 (Latin-1) text sent by DLNA to SoundTouch devices.
+
 ###### [ 1.0.87 ] - 2026/05/15
 
   * Added model `NowSelectionUpdated` - device NowSelectionUpdated event configuration object.
